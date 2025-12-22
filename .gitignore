@@ -38,3 +38,15 @@ tmp/
 chromadb/
 *.pkl
 .cache/
+
+
+# --------------------
+# ML Models & Datasets
+# --------------------
+model_cache/
+legal_backend/model_cache/
+legal_backend/raw/
+*.safetensors
+*.pt
+*.bin
+*.csv
