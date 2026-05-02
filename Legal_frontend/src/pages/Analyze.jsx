@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { documentAPI } from "../services/api.js";
+
 import { 
   FileText, 
   AlertTriangle, 
@@ -19,12 +21,10 @@ import {
   Upload
 } from 'lucide-react';
 import { summaryAPI, riskAPI, clauseAPI } from '../services/api';
-import { useDocument } from '../context/DocumentContext';
 import './Analyze.css';
 
 const Analyze = () => {
   const navigate = useNavigate();
-  const { documents } = useDocument();
   const [activeTool, setActiveTool] = useState(null);
   const [analysisResults, setAnalysisResults] = useState({});
   const [isProcessing, setIsProcessing] = useState({});
@@ -71,26 +71,31 @@ const Analyze = () => {
     }
   ];
 
-  // Update document name when documents from context change
-  useEffect(() => {
-  if (documents && documents.length > 0) {
-    const lastDoc = documents[documents.length - 1];
 
-    const docName =
-      lastDoc.original_filename ||
-      lastDoc.file_name ||
-      lastDoc.title ||
-      lastDoc.name ||
-      'Untitled Document';
+useEffect(() => {
+  let isMounted = true;
 
-    setDocumentName(docName);
-  } else {
-    setDocumentName('No Document Uploaded');
-  }
+  const loadLastDocument = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await documentAPI.getLastUploadedDocument(token);
+      if (isMounted) {
+        setDocumentName(res?.file_name || "Untitled Document");
+      }
+    } catch (error) {
+      console.error("Failed to load last document", error);
+      if (isMounted) {
+        setDocumentName("No Document Uploaded");
+      }
+    }
+  };
 
-  window.scrollTo({ top: 0, behavior: 'instant' });
-}, [documents]);
+  loadLastDocument();
 
+  return () => {
+    isMounted = false;
+  };
+}, []);
 
   const simulateTypingEffect = (toolId, content, speed = 15) => {
     // Clear any existing interval
@@ -144,10 +149,6 @@ const Analyze = () => {
     try {
       const response = await tool.api();
       
-      // Update document name from response if available
-      if (response.filename) {
-        setDocumentName(response.filename);
-      }
 
       // Calculate processing time
       const processingTime = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -364,7 +365,9 @@ const Analyze = () => {
                   {documentName || 'No Document Uploaded'}
                 </div>
                 <div className="status-meta">
-                  {documentName ? 'Ready for analysis' : 'Upload a document to analyze'}
+                        {documentName && documentName !== "No Document Uploaded"
+                          ? "Ready for analysis"
+                          : "Upload a document to analyze"}
                 </div>
               </div>
             </div>

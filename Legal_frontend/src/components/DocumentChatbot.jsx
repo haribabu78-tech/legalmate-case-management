@@ -13,6 +13,7 @@ const DocumentChatbot = ({ documentId, documentName }) => {
   const [error, setError] = useState(null);
   const [responseTime, setResponseTime] = useState(null);
   const [features, setFeatures] = useState([]);
+  const [lastBotMessage, setLastBotMessage] = useState('');
   
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -136,12 +137,8 @@ const DocumentChatbot = ({ documentId, documentName }) => {
         };
         
         setMessages(prev => [...prev, botMessage]);
+        setLastBotMessage(data.answer);
         setIsLoading(false);
-        
-        // Read response aloud if not muted
-        if (!isMuted) {
-          speakResponse(data.answer);
-        }
       }, 1500);
 
     } catch (error) {
@@ -192,6 +189,14 @@ const DocumentChatbot = ({ documentId, documentName }) => {
     } catch (error) {
       console.error('Voice input error:', error);
       setIsListening(false);
+    }
+  };
+
+  const handleVoiceOutput = () => {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    } else if (lastBotMessage) {
+      speakResponse(lastBotMessage);
     }
   };
 
@@ -423,6 +428,18 @@ const DocumentChatbot = ({ documentId, documentName }) => {
           </div>
           
           <div className="input-actions">
+            <motion.button
+              type="button"
+              className="voice-output-btn"
+              onClick={handleVoiceOutput}
+              disabled={!lastBotMessage}
+              title="Toggle voice output"
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+            >
+              <Volume2 size={20} />
+            </motion.button>
+            
             <motion.button
               type="button"
               className={`voice-btn ${isListening ? 'listening' : ''}`}

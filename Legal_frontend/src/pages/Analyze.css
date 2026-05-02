@@ -1,7 +1,7 @@
 /* Analyze.css - Fixed Layout with Scrollable Content */
 .analyze-page {
   padding: 0;
-  margin: 0;
+  margin-top: 30px;
   min-height: 100vh;
   background: #f8fafc;
   display: flex;

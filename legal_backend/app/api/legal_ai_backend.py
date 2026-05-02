@@ -33,9 +33,24 @@ result_db = client.get_or_create_collection("law_results")
 # Ollama
 # -------------------------------------------------
 OLLAMA_URL = "http://localhost:11434/api/generate"
-OLLAMA_MODEL = "mistral"
 
 def ollama_generate(prompt: str) -> str:
+    OLLAMA_MODEL = "mistral"
+    payload = {
+        "model": OLLAMA_MODEL,
+        "prompt": prompt,
+        "stream": False
+    }
+    print(f"Sending to Ollama...............................")
+    response = requests.post(OLLAMA_URL, json=payload)
+    print(f"Ollama response status: {response.status_code}")
+    response.raise_for_status()
+    return response.json()["response"]
+
+
+# i am writing this part for the chatbot section
+def ollama_generate_chat(prompt: str) -> str:
+    OLLAMA_MODEL = "phi3:mini"
     payload = {
         "model": OLLAMA_MODEL,
         "prompt": prompt,
@@ -58,10 +73,43 @@ class ChatRequest(BaseModel):
 # -------------------------------------------------
 def extract_text_from_pdf(path):
     text = ""
-    reader = PyPDF2.PdfReader(path)
-    print(f"Number of pages in PDF: {len(reader.pages)}")
-    for p in reader.pages:
-        text += (p.extract_text() or "") + "\n"
+    # Try pdfplumber first for better text extraction
+    try:
+        import pdfplumber
+        with pdfplumber.open(path) as pdf:
+            print(f"Number of pages in PDF: {len(pdf.pages)}")
+            for page in pdf.pages:
+                page_text = page.extract_text()
+                if page_text:
+                    text += page_text + "\n"
+    except Exception as e:
+        print(f"pdfplumber failed: {e}")
+    
+    if text.strip():
+        print(f"Extracted text length: {len(text)} characters")
+        return text
+    
+    # If no text extracted, use OCR
+    print("No text found, using OCR...")
+    try:
+        from pdf2image import convert_from_path
+        import pytesseract
+        from PIL import Image
+        
+        images = convert_from_path(path)
+        for img in images:
+            ocr_text = pytesseract.image_to_string(img)
+            text += ocr_text + "\n"
+    except Exception as e:
+        print(f"OCR failed: {e}")
+        # Fallback to PyPDF2
+        try:
+            reader = PyPDF2.PdfReader(path)
+            for p in reader.pages:
+                text += (p.extract_text() or "") + "\n"
+        except Exception as e2:
+            print(f"PyPDF2 fallback failed: {e2}")
+    
     print(f"Extracted text length: {len(text)} characters")
     return text
 
@@ -162,7 +210,8 @@ async def upload_document(request: Request,
             "document_type": None,
             "summary": None,
             "clauses": None,
-            "risks": None
+            "risks": None,
+            "case_type": None,
         })
     else:
         print(f"Results already exist for {file.filename}, not overwriting")
@@ -195,12 +244,85 @@ async def summarize(request: Request):
     
     print("Generating new summary")
     context = " ".join(retrieve_chunks("summary purpose issues decision", 8, document_name))
-    summary = ollama_generate(f"Summarize this legal document:\n{context}")
+
+    summary = ollama_generate( f"""
+                Summarize the legal document in 4 short paragraphs:
+                1. Background / purpose
+                2. Key legal issues
+                3. Arguments or reasoning
+                4. Outcome or current status
+
+                Rules:
+                - No repetition
+                - No legal advice
+                - No extra explanation
+
+                DOCUMENT:
+                {context}
+                """)
 
     data["summary"] = summary
     save_results(document_name, data)
 
     return {"summary": summary, "cached": False}
+
+#-------------------------------------------------
+#case-type-prediction
+#-------------------------------------------------
+@router.get("/case-type")
+async def classify_case_type(request: Request):
+    document_name = getattr(request.app.state, "last_uploaded_filename", None)
+
+    if not document_name:
+        raise HTTPException(
+            status_code=400,
+            detail="No document uploaded yet"
+        )
+
+    data = get_results(document_name)
+    if not data:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    if data.get("case_type"):
+        return {
+            "case_type": data["case_type"],
+        }
+
+    context = " ".join(
+        retrieve_chunks(
+            "ipc crpc divorce property contract employment consumer dispute",
+            6,
+            document_name
+        )
+    )
+
+    response = ollama_generate(f"""
+                    Classify the document into ONE of the following only:
+                    Criminal Case
+                    Civil Case
+                    Family Law Case
+                    Corporate Law Case
+                    Property Dispute
+                    Labor Dispute case
+                    Cyber crime case
+                    Tax Dispute
+
+                    Rules:
+                    - Output ONLY the case type
+                    - No explanation
+
+                    DOCUMENT:
+                    {context}
+                    """)
+
+    # 💾 Cache result
+    data["case_type"] = response
+    save_results(document_name, data)
+
+    return {
+        "case_type": response,
+    }
+
 
 # -------------------------------------------------
 # Clauses (cached)
@@ -218,7 +340,23 @@ async def clauses(request: Request):
         return {"clauses": data["clauses"], "cached": True}
 
     context = " ".join(retrieve_chunks("termination liability jurisdiction", 8, document_name))
-    result = ollama_generate(f"Extract important clauses:\n{context}")
+
+    result = ollama_generate(f"""
+Extract all legally significant clauses only.
+
+Format:
+Clause Type:
+Clause Text:
+
+Rules:
+- Use original wording
+- No explanation
+- Skip if not present
+
+DOCUMENT:
+{context}
+""")
+
 
     data["clauses"] = result
     save_results(document_name, data)
@@ -241,7 +379,22 @@ async def risks(request: Request):
         return {"risks": data["risks"], "cached": True}
 
     context = " ".join(retrieve_chunks("risk breach penalty", 6, document_name))
-    result = ollama_generate(f"Identify legal risks:\n{context}")
+    result = ollama_generate(f"""
+                Identify maximum 6 legal risks.
+
+                For each:
+                - Risk Type
+                - Short Description
+                - Severity (Low / Medium / High)
+
+                Rules:
+                - No summary
+                - No assumptions
+                - Based only on text
+
+                DOCUMENT:
+                {context}
+                """)
 
     data["risks"] = result
     save_results(document_name, data)
@@ -299,7 +452,7 @@ async def chat(request: Request, body: ChatRequest = Body(...)):
     QUESTION:
     {body.question}
     """
-    return {"answer": ollama_generate(prompt)}
+    return {"answer": ollama_generate_chat(prompt)}
 
 # -------------------------------------------------
 @router.get("/documents")
@@ -344,4 +497,6 @@ async def last_doc(user_id: int = Depends(get_current_user_id)):
         )
 
     return {"file_name": filename}
+
+
 

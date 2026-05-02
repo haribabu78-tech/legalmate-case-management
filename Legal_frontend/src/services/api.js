@@ -67,20 +67,52 @@ export const documentAPI = {
         console.warn('getDocumentDetails endpoint not implemented in backend yet');
         return null;
     },
-    getLastUploadedDocument: async () => {
-        const token = localStorage.getItem('token');
+    // src/api/legalAPI.js
+    getLastUploadedDocument: async (token) => {
 
-        const response = await fetch('http://localhost:8000/api/documents/last', {
+        const response = await fetch("http://127.0.0.1:8000/api/legal/last", {
+            method: "GET",
             headers: {
+                "Content-Type": "application/json",
                 Authorization: `Bearer ${token}`,
             },
         });
 
         if (!response.ok) {
-            throw new Error('No document uploaded yet');
+            throw new Error("Failed to fetch last document");
         }
-        return response.json();
+
+        return response.json(); // { file_name: "kotabommali judgement.pdf" }
     },
+    getMyDocuments: async () => {
+        const res = await fetch("/api/documents/my", {
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+        });
+        return res.json();
+    },
+
+    downloadUploaded: (fileName) =>
+        fetch(`/api/documents/upload/download/${fileName}`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+        }),
+
+    downloadPredicted: (fileName) =>
+        fetch(`/api/documents/predict/download/${fileName}`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+        }),
+
+    deleteUploaded: (fileName) =>
+        fetch(`/api/documents/upload/delete/${fileName}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+        }),
+
+    deletePredicted: (fileName) =>
+        fetch(`/api/documents/predict/delete/${fileName}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+        }),
+
 };
 
 export const summaryAPI = {

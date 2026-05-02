@@ -27,7 +27,7 @@
   flex-direction: column;
   height: 100vh;
   background: var(--chat-bg);
-  border-radius: 20px;
+  border-radius: 40px;
   overflow: hidden;
   margin: calc(var(--nav-height) + 24px) var(--chat-side-gap) 24px var(--chat-side-gap);
   box-shadow: var(--shadow-xl);
@@ -48,6 +48,7 @@
   top: calc(var(--nav-height) + 8px);
   z-index: 1000;
   backdrop-filter: blur(10px);
+  border-radius: 20px 20px 0 0;
 }
 
 .header-left {
@@ -593,6 +594,22 @@
   animation: pulse 1.5s infinite;
 }
 
+.voice-output-btn {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 2px solid var(--border-light);
+}
+
+.voice-output-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+}
+
+.voice-output-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .send-btn {
   background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
   color: white;
@@ -759,7 +776,7 @@
     min-height: 48px;
   }
   
-  .voice-btn, .send-btn {
+  .voice-btn, .voice-output-btn, .send-btn {
     width: 48px;
     height: 48px;
   }

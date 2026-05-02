@@ -23,3 +23,8 @@ numpy
 requests
 
 chromadb>=0.4.24
+
+# OCR dependencies
+pytesseract
+Pillow
+pdf2image

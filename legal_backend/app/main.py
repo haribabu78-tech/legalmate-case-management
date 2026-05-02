@@ -9,6 +9,10 @@ from app.auth import router as auth_router
 from app.api import legal_ai_backend
 from app.api import predict
 
+# Lawyers API
+from app.api import lawyers
+from app.api import documents
+
 
 # -----------------------------
 # NLTK setup (safe on startup)
@@ -86,7 +90,11 @@ app.include_router(
     tags=["Judgment Prediction"]
 )
 
-from app.api import documents
+app.include_router(
+    lawyers.router,
+    prefix="/api/lawyers",
+    tags=["Lawyers"]
+)
 
 app.include_router(
     documents.router,

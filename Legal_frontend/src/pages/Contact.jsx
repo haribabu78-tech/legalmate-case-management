@@ -141,7 +141,7 @@ const Contact = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="page-header"
+          className="page-header3"
         >
           <h1>Contact Us</h1>
           <p>Get in touch with our team for support and inquiries. We're here to help!</p>

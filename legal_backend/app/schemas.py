@@ -2,7 +2,6 @@
 from datetime import datetime
 from typing import Optional, List
 import pydantic
-
 from pydantic import BaseModel, EmailStr
 
 # Detect Pydantic major version (1.x vs 2.x)
@@ -80,19 +79,65 @@ class DocumentRead(ReadModelConfigMixin, BaseModel):
 # ------------ Lawyers ------------
 
 class LawyerCreate(BaseModel):
-    name: str
-    specialization: Optional[str] = None
-    phone: Optional[str] = None
-    email: Optional[EmailStr] = None
-    location: Optional[str] = None
-    experience_years: Optional[int] = None
-
-
-class LawyerRead(ReadModelConfigMixin, BaseModel):
-    id: int
-    name: str
-    specialization: Optional[str]
-    phone: Optional[str]
-    email: Optional[EmailStr]
+    full_name: str
+    age: Optional[int]
+    email: EmailStr
+    phone: str
+    city: str
     location: Optional[str]
-    experience_years: Optional[int]
+
+    bar_council_number: str
+    years_of_experience: int
+
+    practice_areas: List[str]
+    strengths: Optional[List[str]]
+    languages: List[str]
+
+    available_online: bool = True
+    available_offline: bool = False
+
+    fee_min: Optional[float]
+    fee_max: Optional[float]
+
+    about_lawyer: Optional[str]
+
+class LawyerResponse(BaseModel):
+    id: int
+    full_name: str
+    profile_image: Optional[str]
+    city: str
+    years_of_experience: int
+
+    practice_areas: List[str]
+    strengths: Optional[List[str]]
+
+    languages: List[str]
+    available_online: bool
+    available_offline: bool
+
+    fee_min: Optional[float]
+    fee_max: Optional[float]
+
+    avg_rating: float
+    rating_count: int
+    about_lawyer: Optional[str]
+
+    class Config:
+        from_attributes = True
+
+class LawyerRatingCreate(BaseModel):
+    lawyer_id: int
+    rating: int  # 1–5
+    reason: str
+    comment: Optional[str]
+
+class LawyerSearchRequest(BaseModel):
+    case_type: Optional[str] = None   # NEW (criminal, civil, family...)
+    area_of_law: Optional[str] = None
+    city: Optional[str] = None
+    language: Optional[str] = None
+    wants_online: Optional[bool] = None
+    wants_offline: Optional[bool] = None
+    min_experience: Optional[int] = None
+    max_budget: Optional[float] = None
+    limit: int = 10

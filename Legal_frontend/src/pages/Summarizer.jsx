@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { summaryAPI } from '../services/api';
 import '../CSS/Summarizer.css';
 
@@ -7,6 +7,34 @@ export default function Summarizer() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+
+  // Load saved data from localStorage on component mount
+  useEffect(() => {
+    const savedText = localStorage.getItem('summarizer-text');
+    const savedResult = localStorage.getItem('summarizer-result');
+    if (savedText) {
+      setText(savedText);
+    }
+    if (savedResult) {
+      try {
+        setResult(JSON.parse(savedResult));
+      } catch (e) {
+        console.error('Failed to parse saved result:', e);
+      }
+    }
+  }, []);
+
+  // Save text to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('summarizer-text', text);
+  }, [text]);
+
+  // Save result to localStorage whenever it changes
+  useEffect(() => {
+    if (result !== null) {
+      localStorage.setItem('summarizer-result', JSON.stringify(result));
+    }
+  }, [result]);
 
   const handleSummarize = async () => {
     setError(null);

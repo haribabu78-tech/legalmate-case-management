@@ -12,12 +12,12 @@
   padding: 0 20px;
 }
 
-.page-header {
+.page-header3 {
   text-align: center;
   margin-bottom: 60px;
 }
 
-.page-header h1 {
+.page-header3 h1 {
   font-size: 3.5rem;
   font-weight: 800;
   margin-bottom: 16px;
@@ -27,7 +27,7 @@
   background-clip: text;
 }
 
-.page-header p {
+.page-header3 p {
   font-size: 1.2rem;
   color: #cbd5e1;
   max-width: 600px;
@@ -509,7 +509,7 @@
     padding: 60px 0;
   }
   
-  .page-header h1 {
+  .page-header3 h1 {
     font-size: 2.8rem;
   }
   
@@ -532,7 +532,7 @@
 }
 
 @media (max-width: 480px) {
-  .page-header h1 {
+  .page-header3 h1 {
     font-size: 2.2rem;
   }
   

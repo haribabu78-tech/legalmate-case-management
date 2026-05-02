@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useDocument } from '../context/DocumentContext';
 import { documentAPI } from '../services/api';
+
 import { 
   Upload as UploadIcon, 
   FileText, 
@@ -179,7 +180,7 @@ const UploadPage = ({ setCurrentDocument, agreedToTerms }) => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="page-header"
+          className="page-header1"
         >
           <h1>Upload Legal Document</h1>
           <p>Upload your legal document for AI-powered analysis and insights</p>

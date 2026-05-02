@@ -5,6 +5,7 @@ import {
   Scale, Menu, X, FileText, Search, Users, Info, Phone, 
   TrendingUp, MessageCircle, User, LogOut
 } from 'lucide-react';
+import './Navigation.css';
 
 const Navigation = () => {
   const [isScrolled, setIsScrolled] = useState(false);
